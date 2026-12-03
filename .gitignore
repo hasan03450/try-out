@@ -1,0 +1,33 @@
+# OS
+.DS_Store
+
+# Dependencies / build output
+node_modules/
+.next/
+out/
+dist/
+build/
+vendor/
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env*.example
+!env.example
+*.pem
+*.key
+
+# Personal data
+my-projects/*.csv
+
+# Private org code (RevelryAdmin)
+Letme/LetMe/
+Letme/Backend/
+
+# Nested repo metadata (temporarily renamed during staging)
+.git-nested/

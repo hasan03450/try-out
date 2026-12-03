@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --amber: #E86A3C;
+  --amber-deep: #C5532C;
+  --amber-soft: #F7C5A8;
+
+  --paper: #F2EEE7;
+  --cream: #EDE6DC;
+
+  --ink: #121212;
+  --ink-2: #1C1C1C;
+  --ink-3: #232323;
+
+  --ink-muted: #6E6A62;
+  --ink-faint: #A8A297;
+
+  --rule: #DDD6C9;
+  --rule-dark: rgba(255, 255, 255, 0.08);
+
+  --red: #D64545;
+  --green: #3FA168;
+}
+
+.dark {
+  --paper: #0C0A08;
+  --cream: #141210;
+
+  --ink: #FFF4E6;
+  --ink-2: #F5E6D3;
+  --ink-3: #E8D5BF;
+
+  --ink-muted: #9C9588;
+  --ink-faint: #6E6A62;
+
+  --rule: rgba(255, 255, 255, 0.08);
+}
+
+@theme inline {
+  --color-amber: var(--amber);
+  --color-amber-deep: var(--amber-deep);
+  --color-amber-soft: var(--amber-soft);
+  --color-paper: var(--paper);
+  --color-cream: var(--cream);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-rule: var(--rule);
+  --color-rule-dark: var(--rule-dark);
+  --color-red: var(--red);
+  --color-green: var(--green);
+  --font-sans: var(--font-onest);
+  --font-display: var(--font-bricolage);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+* {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-onest), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+::selection {
+  background: var(--amber-soft);
+  color: var(--ink);
+}
+
+.dark ::selection {
+  background: var(--amber-deep);
+  color: #FFF4E6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+/* Small uppercase label — for section categories */
+.label-mono {
+  font-family: var(--font-onest), system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+}
+
+/* Amber variant label — for hero / CTA emphasis */
+.label-tag {
+  font-family: var(--font-onest), system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--amber);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes check-draw {
+  from { stroke-dashoffset: 20; }
+  to   { stroke-dashoffset: 0; }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.7s ease-out both;
+}
+
+input:focus {
+  outline: none;
+}

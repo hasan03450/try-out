@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZZP Risico Check NL – MVP</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ZZP Risico Check (NL)</h1>
+      <p>MVP: contract scan, vragenlijst, risicoscore en actieplan</p>
+    </header>
+
+    <section class="card">
+      <h2>1. Contract uploaden</h2>
+      <div class="notes" id="aiStatus"></div>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0;">
+        <input type="checkbox" id="useAiExtract"> AI extractie verbeteren (indien beschikbaar)
+      </label>
+      <form id="uploadForm">
+        <input type="file" id="contractFile" name="contract" accept=".pdf,.txt,image/*" required>
+        <button type="submit">Scannen</button>
+      </form>
+      <div id="extractNotes" class="notes"></div>
+      <div id="extractResults" class="grid two" hidden>
+        <div>
+          <div class="label">Tarief</div>
+          <div class="value" id="rateValue">-</div>
+        </div>
+        <div>
+          <div class="label">Werklocatie</div>
+          <div class="value" id="locationValue">-</div>
+        </div>
+        <div>
+          <div class="label">Werktijden</div>
+          <div class="value" id="hoursValue">-</div>
+        </div>
+        <div>
+          <div class="label">Vervangbaarheid</div>
+          <div class="value" id="subValue">-</div>
+        </div>
+        <div>
+          <div class="label">Duur</div>
+          <div class="value" id="durationValue">-</div>
+        </div>
+        <div>
+          <div class="label">Exclusiviteit</div>
+          <div class="value" id="exclValue">-</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Praktijk vragenlijst</h2>
+      <form id="qaForm" class="qa" novalidate>
+        <fieldset>
+          <legend>Gezag</legend>
+          <label>Wie bepaalt je werktijden?
+            <select name="gezag.wieBepaaltWerktijden" required>
+              <option value="">Kies...</option>
+              <option value="opdrachtgever">Opdrachtgever</option>
+              <option value="samen">In overleg</option>
+              <option value="zelf">Ik zelf</option>
+            </select>
+          </label>
+          <label>Kun je opdrachten weigeren?
+            <select name="gezag.kunJeOpdrachtenWeigeren" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+          <label>Moet je rapporteren aan een leidinggevende?
+            <select name="gezag.moetJeRapporteren" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Persoonlijke arbeid</legend>
+          <label>Mag je het werk uitbesteden?
+            <select name="persoonlijkeArbeid.magUitbesteden" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+          <label>Heb je eigen tools/apparatuur?
+            <select name="persoonlijkeArbeid.eigenTools" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+          <label>Werk je op locatie van opdrachtgever?
+            <select name="persoonlijkeArbeid.werkLocatie" required>
+              <option value="">Kies...</option>
+              <option value="bij_opdrachtgever">Ja, meestal</option>
+              <option value="hybride">Hybride</option>
+              <option value="remote">Nee, remote</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Loon</legend>
+          <label>Betaling per...
+            <select name="loon.betalingBasis" required>
+              <option value="">Kies...</option>
+              <option value="uur">Uur</option>
+              <option value="dag">Dag</option>
+              <option value="resultaat">Resultaat</option>
+            </select>
+          </label>
+          <label>Eigen prijzen onderhandeld?
+            <select name="loon.eigenPrijzen" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+          <label>Factuur met BTW?
+            <select name="loon.factuurBTW" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Ondernemerschap</legend>
+          <label>Meerdere opdrachtgevers?
+            <select name="ondernemerschap.meerdereOpdrachtgevers" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+          <label>Eigen website/marketing?
+            <select name="ondernemerschap.eigenWebsiteMarketing" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+          <label>KVK ingeschreven?
+            <select name="ondernemerschap.kvk" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+          <label>BTW nummer?
+            <select name="ondernemerschap.btwNummer" required>
+              <option value="">Kies...</option>
+              <option value="ja">Ja</option>
+              <option value="nee">Nee</option>
+            </select>
+          </label>
+        </fieldset>
+      </form>
+      <div class="notes" id="qaErrors" style="color:#f59e0b"></div>
+    </section>
+
+    <section class="card">
+      <h2>3. AI Risico analyse</h2>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0;">
+        <input type="checkbox" id="useAiAnalyze"> Gebruik AI-analyse (extra motivatie)
+      </label>
+      <button id="analyzeBtn">Analyseer</button>
+      <div id="analysis" hidden>
+        <div class="score">
+          <div class="score-bar"><div id="scoreFill"></div></div>
+          <div class="score-text"><span id="scorePct">0%</span> <span id="scoreLevel" class="badge">-</span></div>
+        </div>
+        <div id="breakdown"></div>
+        <div id="aiBreakdown" class="card" style="margin-top:12px;" hidden>
+          <h3>AI motivatie</h3>
+          <ul id="aiReasons"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Actieplan</h2>
+      <div id="plan" hidden>
+        <p id="planSummary"></p>
+        <ol id="planSteps"></ol>
+        <h3>Template e-mails</h3>
+        <div class="templates">
+          <div class="template">
+            <div class="template-title">Vervangingsclausule</div>
+            <textarea id="tplVervanging" rows="6"></textarea>
+            <button data-copy="#tplVervanging">Kopieer</button>
+          </div>
+          <div class="template">
+            <div class="template-title">Resultaat i.p.v. uren</div>
+            <textarea id="tplResultaat" rows="6"></textarea>
+            <button data-copy="#tplResultaat">Kopieer</button>
+          </div>
+          <div class="template">
+            <div class="template-title">Flexibele werktijden</div>
+            <textarea id="tplTijden" rows="6"></textarea>
+            <button data-copy="#tplTijden">Kopieer</button>
+          </div>
+        </div>
+        <h3>Checklist</h3>
+        <ul id="planChecklist"></ul>
+        <h3>Links</h3>
+        <ul id="planLinks"></ul>
+      </div>
+    </section>
+
+    <footer>
+      <small>Prototype. Geen juridisch advies. </small>
+      <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Voorwaarden</a>
+    </footer>
+  </div>
+
+  <script>
+    let extractedData = null
+    let rawText = null
+    const $ = (s) => document.querySelector(s)
+    const $all = (s) => Array.from(document.querySelectorAll(s))
+
+    function mapValue(v) {
+      if (v === 'ja') return true
+      if (v === 'nee') return false
+      return v
+    }
+
+    function serializeQA() {
+      const data = {}
+      $all('#qaForm select').forEach(el => {
+        const name = el.name
+        const parts = name.split('.')
+        if (parts.length === 2) {
+          const [group, key] = parts
+          if (!data[group]) data[group] = {}
+          data[group][key] = mapValue(el.value)
+        }
+      })
+      return data
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id)
+      if (el) el.textContent = text
+    }
+
+    function prettyDuration(d) {
+      if (!d) return '-'
+      if (d.unit === 'indefinite') return 'Onbepaalde tijd'
+      if (d.value == null) return '-'
+      const map = { days: 'dagen', weeks: 'weken', months: 'maanden', years: 'jaren' }
+      return d.value + ' ' + (map[d.unit] || d.unit)
+    }
+
+    function badgeFor(level) {
+      if (level === 'HIGH') return 'badge danger'
+      if (level === 'MEDIUM') return 'badge warn'
+      return 'badge ok'
+    }
+
+    ;(async () => {
+      try {
+        const res = await fetch('/health')
+        const data = await res.json()
+        if (data.ai && data.ai.enabled) {
+          $('#aiStatus').textContent = 'AI beschikbaar via ' + (data.ai.provider || 'onbekend')
+          $('#useAiExtract').checked = !!data.ai.useAiExtraction
+          $('#useAiAnalyze').checked = !!data.ai.useAiAnalysis
+        } else {
+          $('#aiStatus').textContent = 'AI niet geconfigureerd'
+          $('#useAiExtract').disabled = true
+          $('#useAiAnalyze').disabled = true
+        }
+      } catch {}
+    })()
+
+    function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+      const controller = new AbortController()
+      const id = setTimeout(() => controller.abort(), timeoutMs)
+      return fetch(url, { ...options, signal: controller.signal })
+        .finally(() => clearTimeout(id))
+    }
+
+    $('#uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const fd = new FormData()
+      const file = $('#contractFile').files[0]
+      if (!file) return
+      fd.append('contract', file)
+      $('#extractResults').hidden = true
+      $('#extractNotes').textContent = ''
+      let res
+      try {
+        res = await fetchWithTimeout('/api/contract-extract', { method: 'POST', body: fd }, 45000)
+      } catch (err) {
+        $('#extractNotes').textContent = 'Verbindingstime-out bij upload'
+        return
+      }
+      const data = await res.json()
+      if (data.error) {
+        $('#extractNotes').textContent = data.error
+        return
+      }
+      extractedData = data.extracted || null
+      rawText = data.rawText || null
+      const efd = extractedData || {}
+      const rateTxt = efd.rateAmount ? ((efd.rateType === 'hour' ? '€ ' + efd.rateAmount + ' per uur' : efd.rateType === 'day' ? '€ ' + efd.rateAmount + ' per dag' : '€ ' + efd.rateAmount)) : '-'
+      const locTxt = efd.location === 'client' ? 'Bij opdrachtgever' : efd.location === 'remote' ? 'Remote' : efd.location === 'hybrid' ? 'Hybride' : '-'
+      const hoursTxt = efd.workingHours === 'fixed' ? 'Vast' : efd.workingHours === 'flexible' ? 'Flexibel' : '-'
+      const subTxt = efd.substitutability === 'allowed' ? 'Toegestaan' : efd.substitutability === 'restricted' ? 'Met toestemming' : efd.substitutability === 'forbidden' ? 'Niet toegestaan' : '-'
+      const durTxt = prettyDuration(efd.duration)
+      const exclTxt = efd.exclusivity === true ? 'Exclusief' : efd.exclusivity === false ? 'Niet-exclusief' : '-'
+      setText('rateValue', rateTxt)
+      setText('locationValue', locTxt)
+      setText('hoursValue', hoursTxt)
+      setText('subValue', subTxt)
+      setText('durationValue', durTxt)
+      setText('exclValue', exclTxt)
+      $('#extractResults').hidden = false
+      if (Array.isArray(data.notes) && data.notes.length) {
+        $('#extractNotes').textContent = data.notes.join(' • ')
+      }
+    })
+
+    function validateAnswers() {
+      const missing = []
+      $all('#qaForm select[required]').forEach(el => {
+        if (!el.value) missing.push(el.name)
+      })
+      return { ok: missing.length === 0, missing }
+    }
+
+    $('#analyzeBtn').addEventListener('click', async () => {
+      const v = validateAnswers()
+      if (!v.ok) {
+        $('#qaErrors').textContent = 'Vul ontbrekende velden in of ga verder (we nemen neutrale waarden aan).'
+      } else {
+        $('#qaErrors').textContent = ''
+      }
+      const answers = serializeQA()
+      const useAi = $('#useAiAnalyze').checked
+      const endpoint = useAi ? '/api/ai/analyze' : '/api/analyze'
+      let res
+      try {
+        res = await fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ extracted: extractedData, answers })
+        }, 30000)
+      } catch (err) {
+        alert('Analyse time-out. Probeer opnieuw.')
+        return
+      }
+      const data = await res.json()
+      if (data.error) return
+      const a = data.analysis || data.ai
+      const p = data.plan
+      const pct = a.score
+      $('#scoreFill').style.width = pct + '%'
+      setText('scorePct', pct + '%')
+      const level = a.level
+      const levelEl = $('#scoreLevel')
+      levelEl.textContent = level === 'HIGH' ? 'HOOG' : level === 'MEDIUM' ? 'MIDDEN' : 'LAAG'
+      levelEl.className = 'badge ' + (level === 'HIGH' ? 'danger' : level === 'MEDIUM' ? 'warn' : 'ok')
+      const bd = $('#breakdown')
+      bd.innerHTML = ''
+      ;(a.breakdown || a.categories || []).forEach(cat => {
+        const sec = document.createElement('div')
+        sec.className = 'bd-cat'
+        const h = document.createElement('div')
+        h.className = 'bd-title'
+        h.textContent = (cat.label || cat.id) + ' • ' + (cat.score ?? '-') + '%'
+        sec.appendChild(h)
+        const list = document.createElement('ul')
+        ;(cat.items || cat.notes || []).forEach(it => {
+          const li = document.createElement('li')
+          li.textContent = typeof it === 'string' ? it : (it.label + ' — ' + it.score + '%')
+          list.appendChild(li)
+        })
+        sec.appendChild(list)
+        bd.appendChild(sec)
+      })
+      $('#analysis').hidden = false
+      if (p) {
+        $('#plan').hidden = false
+        setText('planSummary', p.summary + ' (' + p.status + ')')
+        const steps = $('#planSteps')
+        steps.innerHTML = ''
+        p.steps.forEach(s => {
+          const li = document.createElement('li')
+          li.textContent = s
+          steps.appendChild(li)
+        })
+        $('#tplVervanging').value = p.templates.verzoekVervangingsclausule
+        $('#tplResultaat').value = p.templates.verzoekResultaatInPlaatsVanUur
+        $('#tplTijden').value = p.templates.verzoekFlexibeleWerktijden
+        const cl = $('#planChecklist')
+        cl.innerHTML = ''
+        p.checklist.forEach(c => {
+          const li = document.createElement('li')
+          li.textContent = c
+          cl.appendChild(li)
+        })
+        const links = $('#planLinks')
+        links.innerHTML = ''
+        p.resources.forEach(r => {
+          const li = document.createElement('li')
+          const aTag = document.createElement('a')
+          aTag.href = r.url
+          aTag.target = '_blank'
+          aTag.rel = 'noreferrer'
+          aTag.textContent = r.label
+          li.appendChild(aTag)
+          links.appendChild(li)
+        })
+      }
+      const aiBox = $('#aiBreakdown')
+      if (data.ai && Array.isArray(data.ai.reasons)) {
+        const list = $('#aiReasons')
+        list.innerHTML = ''
+        data.ai.reasons.forEach(r => {
+          const li = document.createElement('li')
+          li.textContent = r
+          list.appendChild(li)
+        })
+        aiBox.hidden = false
+      } else {
+        aiBox.hidden = true
+      }
+    })
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-copy]')
+      if (!btn) return
+      const sel = btn.getAttribute('data-copy')
+      const el = document.querySelector(sel)
+      if (el) {
+        el.select()
+        document.execCommand('copy')
+        btn.textContent = 'Gekopieerd'
+        setTimeout(() => (btn.textContent = 'Kopieer'), 1000)
+      }
+    })
+  </script>
+</body>
+</html>
+
+

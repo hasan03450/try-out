@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poster Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1714;
+    --ink2: #4a4540;
+    --ink3: #9a948e;
+    --paper: #faf8f5;
+    --paper2: #f2ede6;
+    --paper3: #e8e0d5;
+    --accent: #c8522a;
+    --accent2: #e8733a;
+    --success: #2d7a4f;
+    --border: rgba(26,23,20,0.12);
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(26,23,20,0.08), 0 1px 3px rgba(26,23,20,0.06);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* Header */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+  }
+  .logo span { color: var(--accent2); }
+
+  /* Main layout */
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  /* API Key bar */
+  .api-bar {
+    background: var(--paper2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+  .api-bar label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .api-bar input {
+    flex: 1;
+    min-width: 200px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    background: var(--paper);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .api-bar input:focus { border-color: var(--accent); }
+  .api-note { font-size: 12px; color: var(--ink3); width: 100%; }
+  .api-note a { color: var(--accent); text-decoration: none; }
+  .api-note a:hover { text-decoration: underline; }
+
+  /* Settings row */
+  .settings-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .setting-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 150px;
+  }
+  .setting-group label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .setting-group select, .setting-group input[type=text] {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    background: var(--paper);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239a948e' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+  .setting-group select:focus, .setting-group input[type=text]:focus { border-color: var(--accent); }
+  .setting-group input[type=text] { background-image: none; padding-right: 12px; }
+
+  /* Drop zone */
+  .dropzone {
+    border: 2px dashed var(--paper3);
+    border-radius: var(--radius);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--paper2);
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+  .dropzone:hover, .dropzone.drag-over {
+    border-color: var(--accent);
+    background: #fdf6f2;
+  }
+  .dropzone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-icon {
+    width: 48px; height: 48px;
+    background: var(--paper3);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1rem;
+    font-size: 22px;
+  }
+  .drop-title { font-family: 'DM Serif Display', serif; font-size: 1.15rem; margin-bottom: 0.3rem; }
+  .drop-sub { font-size: 13px; color: var(--ink3); }
+
+  /* Action bar */
+  .action-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 2rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent2); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--paper2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover:not(:disabled) { background: var(--paper3); }
+  .btn-success {
+    background: var(--success);
+    color: white;
+  }
+  .btn-success:hover:not(:disabled) { opacity: 0.9; }
+  .count-badge {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 20px;
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    display: none;
+    margin-bottom: 1.5rem;
+    background: var(--paper2);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+  }
+  .progress-wrap.visible { display: block; }
+  .progress-label {
+    font-size: 13px;
+    color: var(--ink2);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .progress-bar-track {
+    height: 4px;
+    background: var(--paper3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* Grid */
+  .poster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
+
+  /* Poster card */
+  .poster-card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+    animation: fadeUp 0.4s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .poster-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(26,23,20,0.12); }
+
+  .poster-thumb {
+    width: 100%;
+    aspect-ratio: 3/4;
+    object-fit: cover;
+    display: block;
+    background: var(--paper2);
+  }
+  .poster-thumb-placeholder {
+    width: 100%;
+    aspect-ratio: 3/4;
+    background: var(--paper2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--ink3);
+    font-size: 13px;
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 2px solid var(--paper3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .poster-info {
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .poster-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .poster-status {
+    font-size: 12px;
+    color: var(--ink3);
+    margin-bottom: 10px;
+  }
+  .poster-status.done { color: var(--success); }
+  .poster-status.error { color: #c0392b; }
+
+  .poster-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .btn-sm {
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* Source thumb */
+  .source-badge {
+    position: absolute;
+    top: 8px; left: 8px;
+    background: rgba(26,23,20,0.7);
+    color: white;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 11px;
+    backdrop-filter: blur(4px);
+  }
+  .poster-img-wrap { position: relative; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--ink3);
+  }
+  .empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Poster<span>Studio</span></div>
+  <div style="font-size:13px;color:#9a8e80;">AI Product Poster Generator</div>
+</header>
+
+<main>
+
+  <!-- API Key -->
+  <div class="api-bar">
+    <label>🔑 Gemini API Key</label>
+    <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off">
+    <p class="api-note">
+      Sleutel wordt alleen lokaal gebruikt, nooit opgeslagen. 
+      Haal je gratis key op via <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>.
+      Gebruikt Gemini 3 Pro Image (Nano Banana Pro) voor beste kwaliteit. Kosten: ~€0.05 per poster.
+    </p>
+  </div>
+
+  <!-- Settings -->
+  <div class="settings-row">
+    <div class="setting-group">
+      <label>Taal poster</label>
+      <select id="language">
+        <option value="Dutch">Nederlands</option>
+        <option value="English">Engels</option>
+        <option value="French">Frans</option>
+        <option value="German">Duits</option>
+        <option value="Spanish">Spaans</option>
+        <option value="Italian">Italiaans</option>
+        <option value="Portuguese">Portugees</option>
+        <option value="Polish">Pools</option>
+        <option value="Arabic">Arabisch (عربي)</option>
+      </select>
+    </div>
+    <div class="setting-group">
+      <label>Poster stijl</label>
+      <select id="style">
+        <option value="modern minimalist with bold typography">Minimalistisch</option>
+        <option value="luxury editorial, dark background, elegant serif fonts">Luxe / Editorial</option>
+        <option value="bright and playful, lifestyle photography feel">Vrolijk & Levendig</option>
+        <option value="clean e-commerce product shot on white background">Clean E-commerce</option>
+        <option value="natural organic, earthy tones, handcrafted feel">Organisch / Naturel</option>
+        <option value="technical and professional, industrial design">Technisch / Professioneel</option>
+      </select>
+    </div>
+    <div class="setting-group">
+      <label>Extra instructie (optioneel)</label>
+      <input type="text" id="extraPrompt" placeholder="bijv. focus op duurzaamheid">
+    </div>
+  </div>
+
+  <!-- Drop zone -->
+  <div class="dropzone" id="dropzone">
+    <input type="file" id="fileInput" accept="image/*" multiple>
+    <div class="drop-icon">📸</div>
+    <p class="drop-title">Sleep productfoto's hierheen</p>
+    <p class="drop-sub">Of klik om te bladeren · JPG, PNG, WEBP · Meerdere tegelijk</p>
+  </div>
+
+  <!-- Action bar -->
+  <div class="action-bar" id="actionBar" style="display:none">
+    <button class="btn btn-primary" id="generateBtn" onclick="generateAll()">
+      ✨ Genereer posters <span class="count-badge" id="countBadge">0</span>
+    </button>
+    <button class="btn btn-success" id="downloadAllBtn" onclick="downloadAll()" style="display:none">
+      ⬇ Download alle als ZIP
+    </button>
+    <button class="btn btn-secondary" onclick="clearAll()">
+      🗑 Verwijder alles
+    </button>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label">
+      <span id="progressText">Posters genereren...</span>
+      <span id="progressCount">0 / 0</span>
+    </div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="poster-grid" id="posterGrid">
+    <div class="empty-state" id="emptyState">
+      <p>Upload productfoto's om te beginnen</p>
+    </div>
+  </div>
+
+</main>
+
+<script>
+let jobs = []; // { id, file, dataUrl, name, status, posterUrl, posterBlob }
+let idCounter = 0;
+
+// ── Drag & drop ──────────────────────────────────────────────
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag-over');
+  handleFiles([...e.dataTransfer.files].filter(f => f.type.startsWith('image/')));
+});
+document.getElementById('fileInput').addEventListener('change', e => {
+  handleFiles([...e.target.files]);
+  e.target.value = '';
+});
+
+function handleFiles(files) {
+  if (!files.length) return;
+  document.getElementById('emptyState')?.remove();
+  files.forEach(file => {
+    const id = ++idCounter;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const job = { id, file, dataUrl: ev.target.result, name: file.name.replace(/\.[^.]+$/, ''), status: 'ready', posterUrl: null, posterBlob: null };
+      jobs.push(job);
+      renderCard(job);
+      updateActionBar();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ── Render card ───────────────────────────────────────────────
+function renderCard(job) {
+  const grid = document.getElementById('posterGrid');
+  const card = document.createElement('div');
+  card.className = 'poster-card';
+  card.id = `card-${job.id}`;
+  card.innerHTML = `
+    <div class="poster-img-wrap">
+      <img class="poster-thumb" src="${job.dataUrl}" alt="${job.name}" id="thumb-${job.id}">
+      <span class="source-badge">Origineel</span>
+    </div>
+    <div class="poster-info">
+      <p class="poster-name">${job.name}</p>
+      <p class="poster-status" id="status-${job.id}">Klaar om te genereren</p>
+      <div class="poster-actions" id="actions-${job.id}">
+        <button class="btn btn-secondary btn-sm" onclick="removeJob(${job.id})">Verwijder</button>
+      </div>
+    </div>`;
+  grid.appendChild(card);
+}
+
+function setCardLoading(job) {
+  document.getElementById(`thumb-${job.id}`).style.display = 'none';
+  const wrap = document.getElementById(`thumb-${job.id}`).parentElement;
+  const ph = document.createElement('div');
+  ph.className = 'poster-thumb-placeholder';
+  ph.id = `placeholder-${job.id}`;
+  ph.innerHTML = `<div class="spinner"></div><span>Poster genereren…</span>`;
+  wrap.insertBefore(ph, wrap.firstChild);
+  setStatus(job.id, 'Bezig met genereren…', '');
+  document.getElementById(`actions-${job.id}`).innerHTML = '';
+}
+
+function setCardDone(job) {
+  document.getElementById(`placeholder-${job.id}`)?.remove();
+  const thumb = document.getElementById(`thumb-${job.id}`);
+  thumb.src = job.posterUrl;
+  thumb.style.display = 'block';
+  thumb.previousSibling?.remove(); // remove source badge
+  setStatus(job.id, '✓ Poster gegenereerd', 'done');
+  document.getElementById(`actions-${job.id}`).innerHTML = `
+    <button class="btn btn-primary btn-sm" onclick="downloadSingle(${job.id})">⬇ Download</button>
+    <button class="btn btn-secondary btn-sm" onclick="removeJob(${job.id})">Verwijder</button>`;
+}
+
+function setCardError(job, msg) {
+  document.getElementById(`placeholder-${job.id}`)?.remove();
+  const thumb = document.getElementById(`thumb-${job.id}`);
+  thumb.src = job.dataUrl;
+  thumb.style.display = 'block';
+  setStatus(job.id, '✗ ' + msg, 'error');
+  document.getElementById(`actions-${job.id}`).innerHTML = `
+    <button class="btn btn-secondary btn-sm" onclick="retryJob(${job.id})">↺ Opnieuw</button>
+    <button class="btn btn-secondary btn-sm" onclick="removeJob(${job.id})">Verwijder</button>`;
+}
+
+function setStatus(id, text, cls) {
+  const el = document.getElementById(`status-${id}`);
+  el.textContent = text;
+  el.className = 'poster-status' + (cls ? ' ' + cls : '');
+}
+
+// ── Generate all ──────────────────────────────────────────────
+async function generateAll() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  if (!apiKey) { alert('Vul eerst je Gemini API key in.'); return; }
+
+  const pending = jobs.filter(j => j.status === 'ready' || j.status === 'error');
+  if (!pending.length) { alert('Geen foto\'s om te verwerken.'); return; }
+
+  document.getElementById('generateBtn').disabled = true;
+  const progressWrap = document.getElementById('progressWrap');
+  progressWrap.classList.add('visible');
+
+  let done = 0;
+  const total = pending.length;
+  updateProgress(done, total);
+
+  for (const job of pending) {
+    job.status = 'loading';
+    setCardLoading(job);
+    try {
+      await generatePoster(job, apiKey);
+      job.status = 'done';
+      setCardDone(job);
+    } catch (err) {
+      job.status = 'error';
+      setCardError(job, err.message || 'Onbekende fout');
+    }
+    done++;
+    updateProgress(done, total);
+    await sleep(800); // rate limit buffer
+  }
+
+  document.getElementById('generateBtn').disabled = false;
+  updateActionBar();
+
+  const allDone = jobs.some(j => j.status === 'done');
+  if (allDone) document.getElementById('downloadAllBtn').style.display = 'inline-flex';
+}
+
+async function generatePoster(job, apiKey) {
+  const lang = document.getElementById('language').value;
+  const style = document.getElementById('style').value;
+  const extra = document.getElementById('extraPrompt').value.trim();
+
+  // Gemini Nano Banana Pro: vision + image generation in ONE call.
+  // We send the product photo as REFERENCE and ask the model to build a poster around it.
+  const base64 = job.dataUrl.split(',')[1];
+  const mimeType = job.file.type || 'image/jpeg';
+
+  const extraClause = extra ? `\nADDITIONAL FOCUS: ${extra}.\n` : '';
+  const isArabic = lang === 'Arabic';
+  const rtlNote = isArabic
+    ? `\nCRITICAL LANGUAGE & LAYOUT RULES:
+- ALL text MUST be in Arabic script (العربية), written right-to-left
+- Use elegant, professional Arabic typography (bold sans-serif for headings, clean sans for body)
+- The main title should be large and prominent, placed prominently (typically top-right area)
+- Feature labels with icons should align right-to-left
+- Numbers can stay in either Arabic-Indic (٠١٢٣) or Western (0123) — match what looks most professional
+- DO NOT mix Arabic with other scripts unnecessarily — model numbers (e.g. "CVT 3300 B") and brand name can stay in Latin\n`
+    : `\nALL text on the poster MUST be in ${lang}. Use professional, clean typography appropriate for ${lang}.\n`;
+
+  // The CRITICAL part: tell the model the uploaded image IS the product and must be preserved exactly
+  const prompt = `You are creating a professional e-commerce product marketing poster, in the polished style used by major appliance brands like Orbegozo, Philips, or Bosch for their product catalogs.
+
+THE ATTACHED IMAGE IS THE EXACT PRODUCT. You MUST use this exact product in the poster — do NOT redesign, redraw, or alter the product itself. Keep its shape, colors, branding, buttons, and all details IDENTICAL to the attached photo. Treat it as a real product photo that you are placing into a marketing layout.
+
+POSTER COMPOSITION:
+- Portrait orientation (3:4 aspect ratio), square or near-square works too
+- The product should be the visual hero — large, clearly visible, well-lit, set in a realistic contextual environment (e.g. modern home interior, kitchen, living room) that matches the product type
+- Add a tasteful subtle background scene that complements but does NOT distract from the product
+- Include a brand badge area (top corner) — leave space for it but you don't need to invent a logo, you can write "BRAND" placeholder text or leave the area subtly defined
+- Add 4-6 feature highlight icons arranged in a clean column on one side, each with a minimalist line-icon and 1-2 lines of label text
+- Include a clear product title and model number area (top)
+- Include a short marketing tagline at the bottom
+- Use a professional color palette — clean whites, warm neutrals, with one tasteful accent color drawn from the product or scene
+- Style direction: ${style}
+
+${rtlNote}${extraClause}
+TEXT TO RENDER ON THE POSTER (you decide exact wording in ${lang} based on what the product is):
+1. Brand area (top): a brand name placeholder
+2. Product title + model number prominently displayed
+3. A short descriptive subtitle (e.g. "Series name" or category)
+4. 4-6 short feature bullets paired with line-icons (think: power rating, special functions, safety features, design qualities) — keep each bullet to 2-4 words
+5. A bottom tagline — one inspirational marketing sentence
+
+ABSOLUTE RULES:
+- The product itself MUST look IDENTICAL to the attached image (same model, same color, same details)
+- All text must be perfectly rendered, professional typography, no gibberish or fake letters
+- No watermarks, no URLs, no fake QR codes
+- Photorealistic, magazine-quality, suitable for print or e-commerce
+- The poster should look like it was designed by a professional graphic designer for a real brand catalog
+
+Generate the final poster now.`;
+
+  const model = 'gemini-3-pro-image-preview';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      contents: [{
+        parts: [
+          { text: prompt },
+          { inline_data: { mime_type: mimeType, data: base64 } }
+        ]
+      }],
+      generationConfig: {
+        responseModalities: ['TEXT', 'IMAGE'],
+        imageConfig: {
+          aspectRatio: '3:4',
+          imageSize: '2K'
+        }
+      }
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    let msg = err.error?.message || `Gemini API fout ${res.status}`;
+    if (msg.includes('API key') || msg.includes('API_KEY')) {
+      msg = 'Ongeldige Gemini API key. Controleer je sleutel op aistudio.google.com.';
+    } else if (msg.includes('quota') || msg.includes('QUOTA') || msg.includes('rate')) {
+      msg = 'Quota of rate limit bereikt. Wacht 30 seconden of upgrade je Google AI Studio plan.';
+    } else if (msg.includes('billing') || msg.includes('BILLING')) {
+      msg = 'Betaalmethode vereist. Stel facturering in op aistudio.google.com voor image generation met dit model.';
+    } else if (msg.includes('not found') || msg.includes('NOT_FOUND') || res.status === 404) {
+      msg = 'Model niet beschikbaar in jouw regio. Controleer je Google AI Studio account.';
+    }
+    throw new Error(msg);
+  }
+
+  const data = await res.json();
+
+  // Gemini returns images in candidates[0].content.parts[] as inlineData (or inline_data)
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  let b64 = null;
+  for (const part of parts) {
+    const inline = part.inlineData || part.inline_data;
+    if (inline?.data) {
+      b64 = inline.data;
+      break;
+    }
+  }
+
+  if (!b64) {
+    // Check if model refused / returned only text
+    const textPart = parts.find(p => p.text);
+    const finishReason = data.candidates?.[0]?.finishReason;
+    const reason = textPart?.text || finishReason || 'Geen afbeelding ontvangen — mogelijk geblokkeerd door safety filters';
+    throw new Error(`Geen poster gegenereerd: ${reason.substring(0, 200)}`);
+  }
+
+  job.posterUrl = `data:image/png;base64,${b64}`;
+
+  // Convert to Blob for ZIP download
+  const byteChars = atob(b64);
+  const byteArray = new Uint8Array(byteChars.length);
+  for (let i = 0; i < byteChars.length; i++) byteArray[i] = byteChars.charCodeAt(i);
+  job.posterBlob = new Blob([byteArray], { type: 'image/png' });
+}
+
+// ── Downloads ─────────────────────────────────────────────────
+function downloadSingle(id) {
+  const job = jobs.find(j => j.id === id);
+  if (!job?.posterBlob) return;
+  const url = URL.createObjectURL(job.posterBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `poster-${job.name}.png`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function downloadAll() {
+  const done = jobs.filter(j => j.status === 'done' && j.posterBlob);
+  if (!done.length) { alert('Geen klare posters om te downloaden.'); return; }
+
+  const btn = document.getElementById('downloadAllBtn');
+  btn.disabled = true;
+  btn.textContent = '📦 ZIP voorbereiden…';
+
+  const zip = new JSZip();
+  const folder = zip.folder('posters');
+  done.forEach(job => folder.file(`poster-${job.name}.png`, job.posterBlob));
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `posters-${new Date().toISOString().slice(0,10)}.zip`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  btn.disabled = false;
+  btn.innerHTML = '⬇ Download alle als ZIP';
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function retryJob(id) {
+  const job = jobs.find(j => j.id === id);
+  if (job) { job.status = 'ready'; setStatus(id, 'Klaar om te genereren', ''); }
+  document.getElementById(`actions-${id}`).innerHTML = `<button class="btn btn-secondary btn-sm" onclick="removeJob(${id})">Verwijder</button>`;
+}
+
+function removeJob(id) {
+  jobs = jobs.filter(j => j.id !== id);
+  document.getElementById(`card-${id}`)?.remove();
+  updateActionBar();
+  if (!jobs.length) {
+    const grid = document.getElementById('posterGrid');
+    grid.innerHTML = '<div class="empty-state" id="emptyState"><p>Upload productfoto\'s om te beginnen</p></div>';
+    document.getElementById('downloadAllBtn').style.display = 'none';
+  }
+}
+
+function clearAll() {
+  jobs = [];
+  const grid = document.getElementById('posterGrid');
+  grid.innerHTML = '<div class="empty-state" id="emptyState"><p>Upload productfoto\'s om te beginnen</p></div>';
+  document.getElementById('actionBar').style.display = 'none';
+  document.getElementById('progressWrap').classList.remove('visible');
+  document.getElementById('downloadAllBtn').style.display = 'none';
+}
+
+function updateActionBar() {
+  const bar = document.getElementById('actionBar');
+  bar.style.display = jobs.length ? 'flex' : 'none';
+  document.getElementById('countBadge').textContent = jobs.filter(j => j.status === 'ready' || j.status === 'error').length;
+}
+
+function updateProgress(done, total) {
+  document.getElementById('progressFill').style.width = `${(done/total)*100}%`;
+  document.getElementById('progressCount').textContent = `${done} / ${total}`;
+  document.getElementById('progressText').textContent = done === total ? `✓ Alle ${total} posters klaar!` : `Poster ${done + 1} van ${total} genereren…`;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
